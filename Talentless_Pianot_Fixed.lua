@@ -19780,8 +19780,33 @@ local function initializeScript()
 		main.Visible = not main.Visible
 	end)
 
+	-- Keys sent while a text box has focus (the chat, for example) go into that box instead of the piano,
+	-- so the song pauses when a box gets focus and carries on from the same spot when it is released.
+	local pausedForTyping = false
+	local typingFocus = false
+	local typingWatch = runService.Heartbeat:Connect(function()
+		local focused = userInputService:GetFocusedTextBox() ~= nil
+		if focused == typingFocus then
+			return
+		end
+		typingFocus = focused
+		if focused then
+			if isPlaying and not paused then
+				pausedForTyping = true
+				pausePlayback()
+				setStatus("Paused while you type  -  " .. clockText(pausedAt))
+			end
+		elseif pausedForTyping then
+			pausedForTyping = false
+			if isPlaying and paused then
+				resumePlayback()
+			end
+		end
+	end)
+
 	shared.HeavenPiano = {
 		destroy = function()
+			typingWatch:Disconnect()
 			clearPendingReset()
 			stopPlayback()
 			if guiRefs.screen then
